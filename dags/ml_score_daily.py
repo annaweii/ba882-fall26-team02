@@ -5,7 +5,7 @@ import os
 from datetime import timedelta
 
 import pendulum
-from airflow.decorators import dag, task
+from airflow.sdk import dag, task
 
 
 PROJECT = os.getenv(

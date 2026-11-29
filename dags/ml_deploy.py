@@ -6,7 +6,7 @@ import os
 from datetime import timedelta
 
 import pendulum
-from airflow.decorators import dag, task
+from airflow.sdk import dag, task
 
 PROJECT = os.getenv("GCP_PROJECT_ID", "sambisha-ba882-fall26")
 REGISTRY = f"{PROJECT}.mlops"
