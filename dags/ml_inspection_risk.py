@@ -459,6 +459,9 @@ def ml_inspection_risk():
 
             response = requests.post(
                 url,
+                headers={
+                    "Authorization": f"Bearer {get_identity_token(url)}",
+                },
                 json={
                     "run_id": config["run_id"],
                     "dataset_id": config["dataset_id"],
