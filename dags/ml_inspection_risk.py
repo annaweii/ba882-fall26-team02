@@ -114,6 +114,11 @@ def ml_inspection_risk():
     @task
     def register_model():
 
+        if os.getenv("ML_TRAINING_ENABLED", "false").lower() != "true":
+            from airflow.exceptions import AirflowSkipException
+            raise AirflowSkipException("ML training is disabled")
+
+
         query(
             f"""
             MERGE `{REGISTRY}.model` T
@@ -456,7 +461,7 @@ def ml_inspection_risk():
                     "dataset_id": config["dataset_id"],
                     **params,
                 },
-                timeout=(15, 300),
+                timeout=(15, 930),
             )
 
             response.raise_for_status()
