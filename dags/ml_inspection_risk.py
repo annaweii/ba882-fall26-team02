@@ -8,6 +8,7 @@ from datetime import timedelta
 
 import pendulum
 from airflow.sdk import dag, task
+from airflow.providers.standard.sensors.external_task import ExternalTaskSensor
 from include.ml_auth import (
     bigquery_client, storage_client, get_identity_token,
 )
@@ -93,11 +94,21 @@ def stable_id(value):
 # Weekly training DAG
 # ============================================================
 
+
+def upstream_logical_date(logical_date, **context):
+    """Find the upstream daily interval for this ML run."""
+    interval_end = context["data_interval_end"]
+    upstream_end = interval_end.in_timezone("UTC").replace(
+        hour=11, minute=0, second=0, microsecond=0
+    )
+    return upstream_end.subtract(days=1)
+
+
 @dag(
     dag_id="ml_inspection_risk",
-    schedule="30 6 * * 1",
+    schedule="30 11 * * 1",
     start_date=pendulum.datetime(
-        2026, 11, 30, tz="America/New_York"
+        2026, 11, 30, tz="UTC"
     ),
     catchup=False,
     max_active_runs=1,
@@ -684,9 +695,27 @@ def ml_inspection_risk():
     # Task dependencies
     # --------------------------------------------------------
 
+
+    upstream_ready = ExternalTaskSensor(
+        task_id="wait_for_dbt_build",
+        external_dag_id="nyc_food_safety_daily",
+        external_task_id="dbt_build",
+        allowed_states=["success"],
+        failed_states=["failed", "upstream_failed", "skipped"],
+        execution_date_fn=upstream_logical_date,
+        mode="reschedule",
+        poke_interval=60,
+        timeout=1800,
+        check_existence=True,
+        retries=0,
+    )
+
     model = register_model()
+    model >> upstream_ready
 
     dataset = register_dataset(model)
+
+    upstream_ready >> dataset
 
     baseline = calculate_baseline(dataset)
 
