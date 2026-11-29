@@ -6,6 +6,9 @@ from datetime import timedelta
 
 import pendulum
 from airflow.sdk import dag, task
+from include.ml_auth import (
+    bigquery_client, storage_client, get_identity_token,
+)
 
 
 PROJECT = os.getenv(
@@ -15,13 +18,13 @@ PROJECT = os.getenv(
 
 MODEL_ID = "model-inspection-risk"
 
-REGISTRY = f"{PROJECT}.mlops"
+REGISTRY = f"{PROJECT}." + os.getenv("ML_REGISTRY_DATASET", "mlops")
 
 FEATURE_TABLE = (
     f"{PROJECT}.nyc_analytics.mart_restaurant_risk"
 )
 
-PREDICTIONS_TABLE = f"{PROJECT}.mlops.predictions"
+PREDICTIONS_TABLE = f"{REGISTRY}.predictions"
 
 
 @dag(
@@ -59,7 +62,7 @@ def ml_score_daily():
             print("Daily scoring is disabled")
             return False
 
-        client = bigquery.Client(project=PROJECT)
+        client = bigquery_client(PROJECT)
 
         sql = f"""
             SELECT
@@ -116,7 +119,7 @@ def ml_score_daily():
 
         from google.cloud import bigquery
 
-        client = bigquery.Client(project=PROJECT)
+        client = bigquery_client(PROJECT)
 
         sql = f"""
             SELECT
@@ -201,20 +204,11 @@ def ml_score_daily():
     def generate_predictions(features):
 
         import requests
-        import google.auth.transport.requests
-        import google.oauth2.id_token
 
         url = os.environ["ML_PREDICT_URL"]
 
         # Obtain an identity token for authenticated invocation.
-        auth_request = (
-            google.auth.transport.requests.Request()
-        )
-
-        token = google.oauth2.id_token.fetch_id_token(
-            auth_request,
-            url,
-        )
+        token = get_identity_token(url)
 
         response = requests.post(
             url,
@@ -274,7 +268,7 @@ def ml_score_daily():
 
         from google.cloud import bigquery
 
-        client = bigquery.Client(project=PROJECT)
+        client = bigquery_client(PROJECT)
 
         sql = f"""
             SELECT

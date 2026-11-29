@@ -7,9 +7,12 @@ from datetime import timedelta
 
 import pendulum
 from airflow.sdk import dag, task
+from include.ml_auth import (
+    bigquery_client, storage_client, get_identity_token,
+)
 
 PROJECT = os.getenv("GCP_PROJECT_ID", "sambisha-ba882-fall26")
-REGISTRY = f"{PROJECT}.mlops"
+REGISTRY = f"{PROJECT}." + os.getenv("ML_REGISTRY_DATASET", "mlops")
 MODEL_ID = "model-inspection-risk"
 
 
@@ -17,7 +20,7 @@ def query(sql, **params):
     """Execute parameterized BigQuery SQL."""
     from google.cloud import bigquery
 
-    client = bigquery.Client(project=PROJECT)
+    client = bigquery_client(PROJECT)
 
     config = bigquery.QueryJobConfig(
         query_parameters=[
@@ -114,7 +117,7 @@ def ml_deploy():
 
         bucket_name, blob_name = artifact_path[5:].split("/", 1)
 
-        client = storage.Client(project=PROJECT)
+        client = storage_client(PROJECT)
 
         blob = client.bucket(bucket_name).blob(blob_name)
 

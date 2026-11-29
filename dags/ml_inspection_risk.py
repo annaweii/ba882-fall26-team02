@@ -8,6 +8,9 @@ from datetime import timedelta
 
 import pendulum
 from airflow.sdk import dag, task
+from include.ml_auth import (
+    bigquery_client, storage_client, get_identity_token,
+)
 from airflow.providers.standard.operators.trigger_dagrun import TriggerDagRunOperator
 
 
@@ -19,7 +22,7 @@ PROJECT = os.getenv("GCP_PROJECT_ID", "sambisha-ba882-fall26")
 MODEL_ID = "model-inspection-risk"
 
 FEATURE_TABLE = f"{PROJECT}.nyc_analytics.ml_inspection_features"
-REGISTRY = f"{PROJECT}.mlops"
+REGISTRY = f"{PROJECT}." + os.getenv("ML_REGISTRY_DATASET", "mlops")
 
 CONFIGS = [
     {
@@ -55,7 +58,7 @@ def query(sql, **params):
 
     from google.cloud import bigquery
 
-    client = bigquery.Client(project=PROJECT)
+    client = bigquery_client(PROJECT)
 
     config = bigquery.QueryJobConfig(
         query_parameters=[
@@ -74,7 +77,7 @@ def feature_version():
 
     from google.cloud import bigquery
 
-    client = bigquery.Client(project=PROJECT)
+    client = bigquery_client(PROJECT)
     table = client.get_table(FEATURE_TABLE)
 
     return table.modified.isoformat()

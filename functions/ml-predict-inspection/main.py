@@ -31,7 +31,7 @@ MODEL_BUCKET = os.getenv(
 
 MODEL_ID = "model-inspection-risk"
 
-REGISTRY = f"{PROJECT}.mlops"
+REGISTRY = f"{PROJECT}." + os.getenv("ML_REGISTRY_DATASET", "mlops")
 
 FEATURE_TABLE = os.getenv(
     "ML_SCORE_FEATURE_TABLE",
@@ -40,7 +40,7 @@ FEATURE_TABLE = os.getenv(
 
 PREDICTIONS_TABLE = os.getenv(
     "ML_PREDICTIONS_TABLE",
-    f"{PROJECT}.mlops.predictions",
+    f"{REGISTRY}.predictions",
 )
 
 NUMERIC_FEATURES = [
