@@ -124,3 +124,51 @@ testing remain pending.
 
 Automatic deployment and production scoring are disabled
 by default until configuration and team approval.
+
+## Cloud validation — November 29, 2026
+
+Training observations: 34,919
+Testing observations: 8,663
+Test cutoff: 2026-04-29
+Feature table version: 2026-11-29T11:12:29.065000+00:00
+
+| Model | AUC | Top-10% hit rate |
+|---|---:|---:|
+| Random selection | 0.5000 | 0.4391 |
+| Historical score baseline | 0.6019 | 0.6559 |
+| Logistic regression | 0.6448 | 0.6859 |
+| Random forest | 0.6444 | 0.6790 |
+| Gradient boosting | 0.6481 | 0.6848 |
+
+Logistic regression was selected for development testing
+based on the primary business metric.
+
+### Prediction validation
+
+- Restaurants scored: 31,556
+- High risk: 3,155
+- Medium risk: 6,311
+- Low risk: 22,090
+- Duplicate records: 0
+- Missing IDs: 0
+- Missing scores: 0
+- Out-of-range scores: 0
+- Sequential same-day repeat-run test: PASS
+
+Development dataset: mlops_dev_shanmathi
+Development model version: shanmathi-dev-v1
+
+All three training calls and prediction persistence
+were successfully tested in Google Cloud.
+
+Model registration and activation were performed manually
+for isolated integration testing.
+
+### Remaining limitations
+
+- Airflow orchestration requires runtime validation.
+- Training data was not preserved as an immutable snapshot.
+- Matching test counts and cutoff support comparability
+  but do not guarantee identical underlying records.
+- Risk categories represent relative model rankings.
+- Production activation requires team coordination.
