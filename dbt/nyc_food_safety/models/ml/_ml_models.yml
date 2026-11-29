@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: ml_inspection_features
+    description: >
+      Historical restaurant inspection features used to predict
+      whether the next routine inspection receives a score
+      of 14 or higher.
+
+    columns:
+      - name: inspection_id
+        data_tests:
+          - unique
+          - not_null
+
+      - name: camis
+        data_tests:
+          - not_null
+
+      - name: inspection_date
+        data_tests:
+          - not_null
+
+      - name: label_not_a
+        data_tests:
+          - not_null
