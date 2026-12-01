@@ -1,0 +1,22 @@
+version: 2
+
+seeds:
+  - name: violation_labels_reviewed
+    columns:
+      - name: violation_code
+        data_tests: [not_null, unique]
+      - name: reviewed_label
+        data_tests: [not_null]
+
+models:
+  - name: mart_restaurant_citation_highlights
+    columns:
+      - name: camis
+        data_tests: [not_null, unique]
+      - name: citation_highlights_12m
+        data_tests: [not_null]
+
+  - name: genai_violation_label_proposals
+    columns:
+      - name: proposal_id
+        data_tests: [not_null, unique]
