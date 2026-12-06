@@ -116,6 +116,3 @@ def run_genai_label_proposals():
 
         print("Drafting Gemini label proposals with model:", GENAI_MODEL)
         subprocess.run(command, check=True, cwd=DBT_PROJECT_DIR)
-
-        print("Running production dbt build in dataset:", PRODUCTION_DATASET)
-        subprocess.run(command, check=True, cwd=DBT_PROJECT_DIR)
