@@ -2,21 +2,77 @@ version: 2
 
 seeds:
   - name: violation_labels_reviewed
+    description: >
+      Human-reviewed plain-English labels for NYC critical violation codes.
+      Gemini drafted candidate labels; a team member reviewed and edited each
+      one before adding it here. Only labels in this seed reach the dashboard.
     columns:
       - name: violation_code
+        description: Official NYC DOHMH violation code (for example 02G).
         data_tests: [not_null, unique]
       - name: reviewed_label
+        description: >
+          Short reviewed category label for the code. Describes the category,
+          not which specific condition an inspector observed.
         data_tests: [not_null]
 
 models:
   - name: mart_restaurant_citation_highlights
+    description: >
+      One row per restaurant explaining recent critical citations in plain
+      English. For the 12 months before the reporting date, SQL picks up to
+      three critical violation codes ranked by how many distinct inspections
+      cited them, and shows each with its reviewed label. Codes without a
+      reviewed label are shown by their official code.
     columns:
       - name: camis
+        description: Restaurant permit ID (CAMIS).
         data_tests: [not_null, unique]
+      - name: restaurant_name
+        description: Restaurant name (DBA).
+      - name: as_of_date
+        description: Reporting date; the 12-month window ends the day before this date.
+      - name: last_inspection_date
+        description: Date of the most recent inspection before the reporting date.
+      - name: last_inspection_score
+        description: Score at the most recent inspection (lower is better; 14 or more is not an A).
+      - name: inspection_count_12m
+        description: Inspections in the 12 months before the reporting date.
+      - name: critical_violation_count_12m
+        description: Critical violations cited in the 12 months before the reporting date.
+      - name: zip_food_complaint_count_90d
+        description: >
+          Food-related 311 complaints in the restaurant's ZIP over the last 90
+          days. Neighborhood context, not complaints against this restaurant.
       - name: citation_highlights_12m
+        description: >
+          Up to three recurring critical citations, formatted as
+          "label (code): N inspections". Explains a risk score in terms of
+          recorded history; does not establish current conditions.
         data_tests: [not_null]
 
   - name: genai_violation_label_proposals
+    description: >
+      Opt-in Gemini model (enable_genai_label_proposals var). Drafts category
+      labels for up to 10 unreviewed critical violation codes per run using the
+      BigQuery remote model genai.gemini_flash. Drafts are reviewed by a person
+      before being added to violation_labels_reviewed; they never reach the
+      dashboard directly.
     columns:
       - name: proposal_id
+        description: Hash of violation code, description and prompt version; one per draft.
         data_tests: [not_null, unique]
+      - name: violation_code
+        description: Violation code the label was drafted for.
+      - name: violation_description
+        description: Official description sent to Gemini as data.
+      - name: citation_rows
+        description: Critical citation rows with this code; used to draft high-volume codes first.
+      - name: proposed_label
+        description: Gemini's draft label (3 to 8 words), pending human review.
+      - name: status
+        description: Gemini call status; empty string means success.
+      - name: prompt_version
+        description: Version of the prompt used, so changed prompts stay traceable.
+      - name: generated_at
+        description: When the draft was generated.
