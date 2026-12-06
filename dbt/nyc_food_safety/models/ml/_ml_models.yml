@@ -3,24 +3,73 @@ version: 2
 models:
   - name: ml_inspection_features
     description: >
-      Historical restaurant inspection features used to predict
-      whether the next routine inspection receives a score
-      of 14 or higher.
+      Training table for the restaurant inspection risk model. One row per
+      routine initial inspection ("Cycle Inspection / Initial Inspection")
+      since April 2023. Every feature uses only inspections dated before that
+      inspection, so the model never sees the outcome it predicts. Column
+      names match mart_restaurant_risk so the trained model can score current
+      restaurants directly.
 
     columns:
       - name: inspection_id
+        description: Unique inspection event ID (hash of CAMIS, date and inspection type).
         data_tests:
           - unique
           - not_null
 
       - name: camis
+        description: Restaurant permit ID (CAMIS) from NYC DOHMH.
         data_tests:
           - not_null
 
       - name: inspection_date
+        description: Date of the inspection being predicted.
         data_tests:
           - not_null
 
+      - name: borough
+        description: Restaurant borough (latest known); null if unknown.
+
+      - name: cuisine_description
+        description: Restaurant cuisine category (latest known).
+
+      - name: zip_code
+        description: Restaurant five-digit ZIP code (latest known).
+
+      - name: days_since_last_inspection
+        description: >
+          Days between the previous inspection and this one; null for a
+          restaurant's first recorded inspection.
+
+      - name: last_inspection_score
+        description: >
+          Score at the previous inspection (lower is better; 14 or more means
+          not an A); null when there is no earlier inspection.
+
+      - name: last_graded_grade
+        description: Most recent letter grade (A, B or C) issued before this inspection.
+
+      - name: inspection_count_12m
+        description: Inspections of this restaurant in the 12 months before this inspection.
+
+      - name: average_inspection_score_12m
+        description: Average inspection score over the prior 12 months; null when none.
+
+      - name: inspections_with_critical_count_12m
+        description: Prior-12-month inspections that cited at least one critical violation.
+
+      - name: critical_violation_count_12m
+        description: Total critical violations cited in the prior 12 months.
+
+      - name: zip_food_complaint_count_90d
+        description: >
+          Food-related 311 complaints in the restaurant's ZIP in the 90 days
+          before the inspection. Neighborhood context, not complaints against
+          this restaurant.
+
       - name: label_not_a
+        description: >
+          Model label. True when this inspection scored 14 or more, meaning the
+          restaurant did not earn an A (about 40% of routine inspections).
         data_tests:
           - not_null
