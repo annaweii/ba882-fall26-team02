@@ -20,6 +20,11 @@ models:
   nyc_food_safety:
     +materialized: view
 
+    # Session 11: copy dbt descriptions into BigQuery table and column metadata
+    +persist_docs:
+      relation: true
+      columns: true
+
     staging:
       +materialized: view
 
@@ -28,3 +33,9 @@ models:
 
     marts:
       +materialized: table
+
+seeds:
+  nyc_food_safety:
+    +persist_docs:
+      relation: true
+      columns: true
