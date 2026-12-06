@@ -1,4 +1,3 @@
-
 version: 2
 
 models:
@@ -44,7 +43,9 @@ models:
     description: >
       Current-state restaurant inspection indicators,
       including recent inspection history and ZIP-level
-      food complaint context. Not a prediction model.
+      food complaint context. Not a prediction model itself;
+      it is the input the daily ML scoring reads (same columns
+      as ml_inspection_features).
 
     columns:
       - name: camis
@@ -53,10 +54,40 @@ models:
           - not_null
           - unique
 
+      - name: restaurant_name
+        description: Restaurant name (DBA), latest known.
+
+      - name: cuisine_description
+        description: Restaurant cuisine category, latest known.
+
+      - name: borough
+        description: Restaurant borough, latest known; null if unknown.
+
+      - name: zip_code
+        description: Restaurant five-digit ZIP code, latest known.
+
       - name: as_of_date
         description: Reporting cutoff date.
         data_tests:
           - not_null
+
+      - name: last_inspection_date
+        description: Date of the most recent inspection before the reporting date.
+
+      - name: last_inspection_score
+        description: Score at the most recent inspection (lower is better; 14 or more is not an A).
+
+      - name: last_inspection_type
+        description: Program and type of the most recent inspection.
+
+      - name: days_since_last_inspection
+        description: Days from the most recent inspection to the reporting date.
+
+      - name: last_graded_grade
+        description: Most recent letter grade issued (A, B or C).
+
+      - name: last_graded_date
+        description: Date the most recent letter grade was issued.
 
       - name: inspection_count_12m
         description: Inspections during the previous 12 months.
@@ -67,6 +98,17 @@ models:
         description: Critical violations during the previous 12 months.
         data_tests:
           - not_null
+
+      - name: average_inspection_score_12m
+        description: Average inspection score during the previous 12 months; null when none.
+
+      - name: inspections_with_critical_count_12m
+        description: Previous-12-month inspections with at least one critical violation.
+
+      - name: zip_food_complaint_count_90d
+        description: >
+          Food-related 311 complaints in the restaurant's ZIP over the last
+          90 days. Neighborhood context, not complaints against this restaurant.
 
       - name: built_at
         description: Time when this snapshot was built.
