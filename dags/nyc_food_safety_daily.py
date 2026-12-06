@@ -6,6 +6,9 @@ Runs every day at ~7am Eastern:
     1. inspections     -> nyc_restaurants.raw_inspections      (full pull, merge)
     2. complaints_311  -> nyc_restaurants.raw_311_complaints   (last 30 days, merge)
     3. dbt build       -> nyc_analytics                        (models and tests)
+    4. genai_label_proposals -> nyc_analytics.genai_violation_label_proposals
+       (Gemini drafts labels for unreviewed violation codes; skipped unless
+        ENABLE_GENAI_LABEL_PROPOSALS=true in Astronomer)
 
 Tasks run one after another (not in parallel) to stay within the worker's 2 GB memory.
 No catchup needed: inspections is a full pull; 311 back-fills itself on its first run.
@@ -40,7 +43,21 @@ def nyc_food_safety_daily():
         from include.dbt_runner import run_dbt_build
         return run_dbt_build()
 
-    inspections() >> complaints_311() >> dbt_build()
+    @task(queue="dbt", retries=1)
+    def genai_label_proposals():
+        from airflow.exceptions import AirflowSkipException
+        from include.dbt_runner import (
+            genai_proposals_enabled,
+            run_genai_label_proposals,
+        )
+
+        if not genai_proposals_enabled():
+            raise AirflowSkipException(
+                "Gemini label proposals are off (ENABLE_GENAI_LABEL_PROPOSALS)"
+            )
+        return run_genai_label_proposals()
+
+    inspections() >> complaints_311() >> dbt_build() >> genai_label_proposals()
 
 
 nyc_food_safety_daily()
