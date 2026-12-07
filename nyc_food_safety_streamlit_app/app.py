@@ -125,6 +125,25 @@ def fmt_pct(x) -> str:
     return "n/a" if pd.isna(x) else f"{x:.0%}"
 
 
+# Risk level colors: (cell background, text color)
+RISK_COLORS = {
+    "High": ("#f8d7da", "#9b1c1c"),
+    "Medium": ("#fff3c4", "#8a6100"),
+    "Low": ("#d9f2dc", "#1e6b2a"),
+}
+
+
+def risk_cell_style(level) -> str:
+    bg, fg = RISK_COLORS.get(level, ("transparent", "inherit"))
+    return f"background-color: {bg}; color: {fg}; font-weight: 600"
+
+
+def risk_badge(level) -> str:
+    bg, fg = RISK_COLORS.get(level, ("#eeeeee", "#333333"))
+    return (f'<span style="background:{bg}; color:{fg}; font-weight:700; '
+            f'padding:4px 14px; border-radius:6px; font-size:1.6rem">{level}</span>')
+
+
 # ---------------------------------------------------------------- layout
 st.title("NYC Restaurant Inspection Risk")
 st.caption(
@@ -176,10 +195,11 @@ with tab_list:
     view = view.reset_index(drop=True)
     view.insert(0, "rank", view.index + 1)
     st.caption(f"{len(view):,} restaurants match. Ranked by risk score, highest first.")
+    table = view[["rank", "restaurant_name", "borough", "zip_code", "cuisine_description",
+                  "risk_level", "risk_score", "last_inspection_date", "last_inspection_score",
+                  "last_graded_grade", "days_since_last_inspection"]]
     st.dataframe(
-        view[["rank", "restaurant_name", "borough", "zip_code", "cuisine_description",
-              "risk_level", "risk_score", "last_inspection_date", "last_inspection_score",
-              "last_graded_grade", "days_since_last_inspection"]],
+        table.style.map(risk_cell_style, subset=["risk_level"]),
         hide_index=True,
         width="stretch",
         height=480,
@@ -190,8 +210,7 @@ with tab_list:
             "zip_code": "ZIP",
             "cuisine_description": "Cuisine",
             "risk_level": "Risk",
-            "risk_score": st.column_config.ProgressColumn(
-                "Risk score", min_value=0.0, max_value=1.0, format="%.2f"),
+            "risk_score": st.column_config.NumberColumn("Risk score", format="%.2f"),
             "last_inspection_date": st.column_config.DateColumn("Last inspected"),
             "last_inspection_score": st.column_config.NumberColumn("Last score", format="%d"),
             "last_graded_grade": "Last grade",
@@ -217,7 +236,9 @@ with tab_detail:
     st.caption(f"{r['cuisine_description']} · {r['borough']} {r['zip_code']} · CAMIS {r['camis']}")
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Risk level", r["risk_level"])
+    with m1:
+        st.caption("Risk level")
+        st.markdown(risk_badge(r["risk_level"]), unsafe_allow_html=True)
     m2.metric("Citywide rank", f"{rank:,} of {len(risk):,}")
     m3.metric("Last score", "n/a" if pd.isna(r["last_inspection_score"]) else f"{r['last_inspection_score']:.0f}")
     m4.metric("Last grade", r["last_graded_grade"] if pd.notna(r["last_graded_grade"]) else "n/a")
